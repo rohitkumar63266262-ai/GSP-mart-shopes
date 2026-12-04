@@ -1,0 +1,37 @@
+<resources>
+    <string name="app_name">GSP Mart</string>
+    <string name="store_tagline">OWNED BY GAURAJ KUMAR • FIREBASE LIVE</string>
+    <string name="banner_badge">GSP MART SPECIAL</string>
+    <string name="banner_title">Fresh Groceries &amp; Daily Needs</string>
+    <string name="banner_subtitle">Fast Home Delivery • Cash on Delivery Available</string>
+    <string name="delivery_bar_label">Delivery Address &amp; Mobile (Tap to Fill)</string>
+    <string name="delivery_bar_placeholder">Tap here to enter Name, Mobile, Address &amp; Pin Code</string>
+    <string name="search_placeholder">Search groceries &amp; daily needs…</string>
+    <string name="admin_unlock_banner">Admin Security Panel Unlocked — Tap for Two-Layer Login</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_categories">Categories</string>
+    <string name="nav_cart">Cart</string>
+    <string name="nav_account">Account</string>
+    <string name="btn_add_to_cart">Add to Cart</string>
+    <string name="btn_buy_now">Buy Now</string>
+    <string name="btn_sign_in_google">Sign in with Google</string>
+    <string name="btn_admin_google_sign_in">Sign in with Gmail (Google)</string>
+    <string name="btn_admin_two_layer_verify">Verify Code &amp; Sign in with Owner Gmail</string>
+    <string name="admin_login_or">OR</string>
+    <string name="btn_sign_out">Sign Out</string>
+    <string name="btn_place_order">Confirm &amp; Place Order (COD)</string>
+    <string name="support_phone">+91 9234471293</string>
+    <string name="support_title">24x7 Customer Support</string>
+    <string name="support_subtitle">Call or WhatsApp +91 9234471293 for order help &amp; quick delivery updates.</string>
+    <string name="cd_store_logo">GSP Mart logo</string>
+    <string name="cd_cart_button">Open shopping cart</string>
+    <string name="cd_search_icon">Search products</string>
+    <string name="cd_clear_search">Clear search</string>
+    <string name="cd_product_image">Product photo</string>
+    <string name="cd_category_image">Category photo</string>
+    <string name="cd_close_dialog">Close</string>
+    <string name="cd_decrease_qty">Decrease quantity</string>
+    <string name="cd_increase_qty">Increase quantity</string>
+    <string name="cd_remove_item">Remove item from cart</string>
+    <string name="cd_delete_item">Delete item</string>
+</resources>

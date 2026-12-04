@@ -1,0 +1,238 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated customer delivery profile and contact address.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the customer."
+        },
+        "name": {
+          "type": "string",
+          "description": "Customer full name."
+        },
+        "phone": {
+          "type": "string",
+          "description": "10-digit customer mobile number."
+        },
+        "house": {
+          "type": "string",
+          "description": "House number, mohalla, or village address."
+        },
+        "city": {
+          "type": "string",
+          "description": "Delivery city name."
+        },
+        "pincode": {
+          "type": "string",
+          "description": "6-digit postal pin code."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "name", "phone", "house", "city", "pincode", "createdAt", "updatedAt"]
+    },
+    "StoreSettings": {
+      "title": "StoreSettings",
+      "description": "Global storefront branding, theme color, and delivery fee settings.",
+      "type": "object",
+      "properties": {
+        "brandName": {
+          "type": "string",
+          "description": "Store display brand name."
+        },
+        "deliveryFee": {
+          "type": "integer",
+          "description": "Standard delivery fee in INR."
+        },
+        "primaryColorHex": {
+          "type": "string",
+          "description": "Primary accent hex color (e.g. #F59E0B)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["brandName", "deliveryFee", "primaryColorHex", "createdAt", "updatedAt"]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Grocery store product category with emoji or compressed photo.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Category display name."
+        },
+        "icon": {
+          "type": "string",
+          "description": "Category emoji icon."
+        },
+        "img": {
+          "type": "string",
+          "description": "Optional compressed JPEG data URI or URL."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether category is active in storefront."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["name", "icon", "active", "createdAt", "updatedAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Grocery store product listing with pricing, discount, and compressed photo.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Product display name."
+        },
+        "category": {
+          "type": "string",
+          "description": "Category name this product belongs to."
+        },
+        "price": {
+          "type": "integer",
+          "description": "MRP price in INR."
+        },
+        "discount": {
+          "type": "integer",
+          "description": "Discount percentage from 0 to 95."
+        },
+        "img": {
+          "type": "string",
+          "description": "Optional compressed JPEG data URI or URL."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether product is active in storefront."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["name", "category", "price", "discount", "active", "createdAt", "updatedAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer Cash-on-Delivery grocery order record.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the customer who placed the order."
+        },
+        "orderCode": {
+          "type": "string",
+          "description": "Short numeric display code for the order."
+        },
+        "customer": {
+          "type": "object",
+          "description": "Snapshot of customer delivery details (name, phone, house, city, pincode)."
+        },
+        "items": {
+          "type": "string",
+          "description": "Formatted summary of ordered items and quantities."
+        },
+        "total": {
+          "type": "integer",
+          "description": "Total payable amount in INR including delivery charge."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Pending", "Packed", "Shipped", "Delivered", "Cancelled"],
+          "description": "Fulfillment lifecycle status."
+        },
+        "date": {
+          "type": "string",
+          "description": "ISO date string (YYYY-MM-DD)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "orderCode", "customer", "items", "total", "status", "date", "createdAt", "updatedAt"]
+    },
+    "AdminMember": {
+      "title": "AdminMember",
+      "description": "Trusted administrator membership document keyed by UID.",
+      "type": "object",
+      "properties": {
+        "role": {
+          "type": "string",
+          "enum": ["admin"],
+          "description": "Admin role marker."
+        }
+      },
+      "required": ["role"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private customer delivery address profile isolated per user."
+    },
+    "/store_settings/{configId}": {
+      "schema": { "$ref": "#/entities/StoreSettings" },
+      "description": "Live store settings such as brand name, theme accent color, and delivery fee."
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "Grocery store categories managed by store admins."
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Grocery store products managed by store admins."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Customer orders isolated by userId for customers and fully visible to admins."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminMember" },
+      "description": "Read-only admin registry managed server-side."
+    }
+  }
+}
