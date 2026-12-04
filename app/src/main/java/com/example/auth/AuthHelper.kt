@@ -9,6 +9,9 @@ import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
+import androidx.credentials.exceptions.GetCredentialProviderConfigurationException
+import androidx.credentials.exceptions.GetCredentialUnsupportedException
+import androidx.credentials.exceptions.NoCredentialException
 import com.example.R
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
@@ -16,9 +19,11 @@ import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.Companion.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.auth.auth
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.awaitClose
@@ -27,8 +32,11 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 private const val AUTH_TAG = "Auth"
+private const val AUTO_SIGN_IN_TIMEOUT_MS = 4500L
+private const val CLEAR_CREDENTIAL_TIMEOUT_MS = 2500L
 
 fun FirebaseAuth.authStateFlow(): Flow<FirebaseUser?> = callbackFlow {
     val listener = FirebaseAuth.AuthStateListener { firebaseAuth ->
@@ -47,20 +55,29 @@ private fun Context.findActivity(): Activity? {
     return current as? Activity
 }
 
+private fun resolveWebClientId(context: Context): String? {
+    return try {
+        val id = context.getString(R.string.default_web_client_id).trim()
+        if (id.isBlank() || id.contains("ciplaceholder", ignoreCase = true)) null else id
+    } catch (_: Exception) {
+        null
+    }
+}
+
 fun attemptAutoSignIn(
     context: Context,
     credentialManager: CredentialManager,
-    onAuthSuccess: () -> Unit,
+    onAuthSuccess: (FirebaseUser) -> Unit,
     onUnauthenticated: () -> Unit,
     scope: CoroutineScope
 ) {
-    if (Firebase.auth.currentUser != null) {
-        onAuthSuccess()
+    val existingUser = Firebase.auth.currentUser
+    if (existingUser != null) {
+        onAuthSuccess(existingUser)
         return
     }
-    val clientId = try {
-        context.getString(R.string.default_web_client_id)
-    } catch (_: Exception) {
+    val clientId = resolveWebClientId(context)
+    if (clientId == null) {
         onUnauthenticated()
         return
     }
@@ -72,18 +89,32 @@ fun attemptAutoSignIn(
     val request = GetCredentialRequest.Builder()
         .addCredentialOption(googleIdOption)
         .build()
+
     scope.launch {
         try {
             val activityContext = context.findActivity() ?: context
-            val cred = credentialManager.getCredential(activityContext, request).credential
+            val response = withTimeoutOrNull(AUTO_SIGN_IN_TIMEOUT_MS) {
+                credentialManager.getCredential(activityContext, request)
+            }
+            val cred = response?.credential
             if (cred is CustomCredential && cred.type == TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
                 val token = GoogleIdTokenCredential.createFrom(cred.data).idToken
-                Firebase.auth.signInWithCredential(GoogleAuthProvider.getCredential(token, null)).await()
-                onAuthSuccess()
+                val authResult = Firebase.auth
+                    .signInWithCredential(GoogleAuthProvider.getCredential(token, null))
+                    .await()
+                val user = authResult.user ?: Firebase.auth.currentUser
+                if (user != null) {
+                    onAuthSuccess(user)
+                } else {
+                    onUnauthenticated()
+                }
             } else {
                 onUnauthenticated()
             }
-        } catch (_: Exception) {
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.d(AUTH_TAG, "Silent auto sign-in skipped: ${e.message}")
             onUnauthenticated()
         }
     }
@@ -92,56 +123,81 @@ fun attemptAutoSignIn(
 fun onGoogleSignInClicked(
     context: Context,
     credentialManager: CredentialManager,
-    onAuthSuccess: () -> Unit,
+    onAuthSuccess: (FirebaseUser) -> Unit,
     onAuthError: (String) -> Unit,
     scope: CoroutineScope,
     onAuthCancelled: () -> Unit = {},
     forceAccountPicker: Boolean = false
 ) {
-    val clientId = try {
-        context.getString(R.string.default_web_client_id)
-    } catch (_: Exception) {
-        onAuthError("Google Sign-In configuration missing: default_web_client_id not found")
+    val clientId = resolveWebClientId(context)
+    if (clientId == null) {
+        onAuthError(
+            "Firebase Google Sign-In config is missing or uses a placeholder google-services.json. " +
+                "Please build with your real app/google-services.json."
+        )
         return
     }
-    val signInOption = GetSignInWithGoogleOption.Builder(serverClientId = clientId)
-        .apply {
-            if (forceAccountPicker) {
-                setNonce(java.util.UUID.randomUUID().toString())
-            }
-        }
-        .build()
+
+    // One credential option per request for Android 16 (API 36) bottom-sheet reliability;
+    // omit unhashed nonce so Play Services & Firebase ID token verification always match.
+    val signInOption = GetSignInWithGoogleOption.Builder(serverClientId = clientId).build()
     val request = GetCredentialRequest.Builder()
         .addCredentialOption(signInOption)
         .build()
+
     scope.launch {
         try {
             val activity = context.findActivity()
                 ?: run {
-                    onAuthError("Unable to find active Activity for sign-in.")
+                    onAuthError("Unable to find active screen for Google Sign-In.")
                     return@launch
                 }
+
             if (forceAccountPicker) {
-                try {
-                    credentialManager.clearCredentialState(ClearCredentialStateRequest())
-                } catch (e: Exception) {
-                    Log.w(AUTH_TAG, "Could not clear previous credential state: ${e.message}")
+                withTimeoutOrNull(CLEAR_CREDENTIAL_TIMEOUT_MS) {
+                    try {
+                        credentialManager.clearCredentialState(ClearCredentialStateRequest())
+                    } catch (e: Exception) {
+                        Log.w(AUTH_TAG, "Could not clear previous credential state: ${e.message}")
+                    }
                 }
             }
+
             val cred = credentialManager.getCredential(activity, request).credential
             if (cred is CustomCredential && cred.type == TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
-                val token = GoogleIdTokenCredential.createFrom(cred.data).idToken
-                Firebase.auth.signInWithCredential(GoogleAuthProvider.getCredential(token, null)).await()
-                onAuthSuccess()
+                val googleCred = GoogleIdTokenCredential.createFrom(cred.data)
+                val authResult = Firebase.auth
+                    .signInWithCredential(GoogleAuthProvider.getCredential(googleCred.idToken, null))
+                    .await()
+                val signedInUser = authResult.user ?: Firebase.auth.currentUser
+                if (signedInUser != null) {
+                    onAuthSuccess(signedInUser)
+                } else {
+                    onAuthError("Google authentication succeeded, but Firebase session was not created.")
+                }
             } else {
-                onAuthError("Unexpected credential type received.")
+                onAuthError("Unexpected credential type returned by Google Sign-In.")
             }
         } catch (e: GetCredentialCancellationException) {
             Log.w(AUTH_TAG, "Google Sign-In flow cancelled or dismissed: ${e.message}", e)
             onAuthCancelled()
+        } catch (e: NoCredentialException) {
+            Log.w(AUTH_TAG, "No Google credentials available: ${e.message}", e)
+            onAuthError("No Google account found on this device. Add a Google account in device Settings and retry.")
+        } catch (e: GetCredentialUnsupportedException) {
+            Log.e(AUTH_TAG, "Credential Manager unsupported on device", e)
+            onAuthError("Google Sign-In requires updated Google Play Services on this device.")
+        } catch (e: GetCredentialProviderConfigurationException) {
+            Log.e(AUTH_TAG, "Credential provider configuration error", e)
+            onAuthError("Google Sign-In provider is not configured on this device.")
+        } catch (e: FirebaseAuthException) {
+            Log.e(AUTH_TAG, "Firebase Auth error (${e.errorCode}): ${e.message}", e)
+            onAuthError("Firebase Auth Error (${e.errorCode}): ${e.localizedMessage ?: "Sign-in failed."}")
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.e(AUTH_TAG, "Google Sign-In failed", e)
-            onAuthError(e.localizedMessage ?: "Sign in failed. Please try again.")
+            onAuthError(e.localizedMessage ?: "Sign-in failed. Please check your internet connection and try again.")
         }
     }
 }
@@ -154,7 +210,9 @@ fun performSignOut(
     scope.launch {
         withContext(NonCancellable) {
             try {
-                credentialManager.clearCredentialState(ClearCredentialStateRequest())
+                withTimeoutOrNull(CLEAR_CREDENTIAL_TIMEOUT_MS) {
+                    credentialManager.clearCredentialState(ClearCredentialStateRequest())
+                }
             } catch (e: Exception) {
                 Log.w(AUTH_TAG, "Failed to clear credential state: ${e.message}")
             } finally {

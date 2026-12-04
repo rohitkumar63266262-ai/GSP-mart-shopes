@@ -69,8 +69,6 @@ import com.example.ui.theme.RoyalBlue
 import com.example.ui.theme.RoyalBlueBorder
 import com.example.ui.theme.RoyalBlueTint
 import com.example.ui.theme.SunshineYellow
-import com.google.firebase.Firebase
-import com.google.firebase.auth.auth
 import kotlinx.coroutines.CoroutineScope
 
 @Composable
@@ -157,7 +155,6 @@ fun AdminLoginDialog(
                     }
                 }
 
-                // Two-Layer Security Steps Summary
                 Surface(
                     shape = RoundedCornerShape(14.dp),
                     color = RoyalBlueTint,
@@ -250,11 +247,9 @@ fun AdminLoginDialog(
                         onGoogleSignInClicked(
                             context = context,
                             credentialManager = credentialManager,
-                            onAuthSuccess = {
+                            onAuthSuccess = { signedInUser ->
                                 isVerifying = false
-                                val signedInUser = Firebase.auth.currentUser
-                                if (signedInUser != null &&
-                                    StoreViewModel.isAuthorizedAdminEmail(
+                                if (StoreViewModel.isAuthorizedAdminEmail(
                                         signedInUser.email,
                                         signedInUser.isEmailVerified
                                     )
@@ -277,6 +272,7 @@ fun AdminLoginDialog(
                             scope = authScope,
                             onAuthCancelled = {
                                 isVerifying = false
+                                errorMessage = "Google Sign-In cancelled. Please select the owner Gmail account to continue."
                             },
                             forceAccountPicker = true
                         )

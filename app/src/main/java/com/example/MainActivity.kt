@@ -259,10 +259,8 @@ private fun AuthenticatedStorefront(
                     com.example.auth.onGoogleSignInClicked(
                         context = context,
                         credentialManager = credentialManager,
-                        onAuthSuccess = {
-                            val signedIn = Firebase.auth.currentUser
-                            if (signedIn != null &&
-                                StoreViewModel.isAuthorizedAdminEmail(
+                        onAuthSuccess = { signedIn ->
+                            if (StoreViewModel.isAuthorizedAdminEmail(
                                     signedIn.email,
                                     signedIn.isEmailVerified
                                 )
@@ -477,7 +475,7 @@ private fun AuthenticatedStorefront(
                                             onSignOut = {
                                                 performSignOut(
                                                     credentialManager = credentialManager,
-                                                    scope = scope
+                                                    scope = rootScope
                                                 )
                                             }
                                         )
