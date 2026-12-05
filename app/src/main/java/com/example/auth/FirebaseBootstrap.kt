@@ -12,30 +12,35 @@ private const val PLACEHOLDER_MARKER = "ciplaceholder"
 private const val PLACEHOLDER_PROJECT = "ci-placeholder-project"
 
 /**
- * Ensures FirebaseApp is initialized cleanly at runtime even if the APK was built
- * without a physical local google-services.json (or with a CI placeholder file) by
- * falling back to standard Firebase Web/Mobile options supplied via BuildConfig.
+ * Ensures FirebaseApp is initialized safely at runtime even when an APK is built on
+ * GitHub Actions without a physical local google-services.json (or with a CI placeholder).
+ * Priority:
+ *  1. Existing valid FirebaseApp from app/google-services.json
+ *  2. Runtime BuildConfig environment overrides (FIREBASE_*)
+ *  3. Bundled project configuration in res/values/firebase_applet_config.xml
  */
 object FirebaseBootstrap {
 
+    @Synchronized
     fun ensureInitialized(context: Context) {
         val appContext = context.applicationContext
-        val existingApps = FirebaseApp.getApps(appContext)
-        val existingDefault = existingApps.firstOrNull { it.name == FirebaseApp.DEFAULT_APP_NAME }
+        val existingDefault = FirebaseApp.getApps(appContext)
+            .firstOrNull { it.name == FirebaseApp.DEFAULT_APP_NAME }
 
-        val existingIsValid = existingDefault != null && isValidFirebaseApp(existingDefault)
-        if (existingIsValid) return
+        if (existingDefault != null && isValidFirebaseApp(existingDefault)) {
+            return
+        }
 
-        val runtimeOptions = buildRuntimeFirebaseOptions()
-        if (runtimeOptions != null) {
+        val fallbackOptions = buildFallbackFirebaseOptions(appContext)
+        if (fallbackOptions != null) {
             try {
                 existingDefault?.delete()
-                FirebaseApp.initializeApp(appContext, runtimeOptions)
-                Log.i(BOOTSTRAP_TAG, "Initialized FirebaseApp from runtime BuildConfig options.")
+                FirebaseApp.initializeApp(appContext, fallbackOptions)
+                Log.i(BOOTSTRAP_TAG, "Initialized FirebaseApp safely from project configuration.")
+                return
             } catch (e: Exception) {
-                Log.e(BOOTSTRAP_TAG, "Failed to initialize FirebaseApp from runtime options", e)
+                Log.e(BOOTSTRAP_TAG, "Failed to initialize FirebaseApp from fallback options", e)
             }
-            return
         }
 
         if (existingDefault == null) {
@@ -48,6 +53,7 @@ object FirebaseBootstrap {
     }
 
     fun isFirebaseConfigured(context: Context): Boolean {
+        ensureInitialized(context)
         val existingDefault = FirebaseApp.getApps(context.applicationContext)
             .firstOrNull { it.name == FirebaseApp.DEFAULT_APP_NAME }
         return existingDefault != null && isValidFirebaseApp(existingDefault)
@@ -86,29 +92,58 @@ object FirebaseBootstrap {
             value.equals(PLACEHOLDER_PROJECT, ignoreCase = true)
     }
 
-    private fun buildRuntimeFirebaseOptions(): FirebaseOptions? {
-        val apiKey = BuildConfig.RUNTIME_FIREBASE_API_KEY.trim()
-        val appId = BuildConfig.RUNTIME_FIREBASE_APP_ID.trim()
-        val projectId = BuildConfig.RUNTIME_FIREBASE_PROJECT_ID.trim()
-        if (apiKey.isBlank() || appId.isBlank() || projectId.isBlank()) {
+    private fun buildFallbackFirebaseOptions(context: Context): FirebaseOptions? {
+        val apiKey = firstValid(
+            BuildConfig.RUNTIME_FIREBASE_API_KEY,
+            safeString(context, R.string.gsp_firebase_api_key)
+        )
+        val appId = firstValid(
+            BuildConfig.RUNTIME_FIREBASE_APP_ID,
+            safeString(context, R.string.gsp_firebase_app_id)
+        )
+        val projectId = firstValid(
+            BuildConfig.RUNTIME_FIREBASE_PROJECT_ID,
+            safeString(context, R.string.gsp_firebase_project_id)
+        )
+        if (apiKey == null || appId == null || projectId == null) {
             return null
         }
-        if (isPlaceholderValue(apiKey) || isPlaceholderValue(projectId)) {
-            return null
-        }
+
         val builder = FirebaseOptions.Builder()
             .setApiKey(apiKey)
             .setApplicationId(appId)
             .setProjectId(projectId)
 
-        val storageBucket = BuildConfig.RUNTIME_FIREBASE_STORAGE_BUCKET.trim()
-        if (storageBucket.isNotBlank()) {
+        val storageBucket = firstValid(
+            BuildConfig.RUNTIME_FIREBASE_STORAGE_BUCKET,
+            safeString(context, R.string.gsp_firebase_storage_bucket)
+        )
+        if (storageBucket != null) {
             builder.setStorageBucket(storageBucket)
         }
-        val senderId = BuildConfig.RUNTIME_FIREBASE_SENDER_ID.trim()
-        if (senderId.isNotBlank()) {
+        val senderId = firstValid(
+            BuildConfig.RUNTIME_FIREBASE_SENDER_ID,
+            safeString(context, R.string.gsp_firebase_sender_id)
+        )
+        if (senderId != null) {
             builder.setGcmSenderId(senderId)
         }
         return builder.build()
+    }
+
+    private fun firstValid(primary: String, secondary: String): String? {
+        val p = primary.trim()
+        if (p.isNotBlank() && !isPlaceholderValue(p)) return p
+        val s = secondary.trim()
+        if (s.isNotBlank() && !isPlaceholderValue(s)) return s
+        return null
+    }
+
+    private fun safeString(context: Context, resId: Int): String {
+        return try {
+            context.getString(resId).trim()
+        } catch (_: Exception) {
+            ""
+        }
     }
 }
