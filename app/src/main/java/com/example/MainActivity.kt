@@ -465,7 +465,7 @@ private fun AuthenticatedStorefront(
                                     StoreTab.ACCOUNT -> {
                                         AccountTabContent(
                                             brandName = storeSettings.brandName,
-                                            userName = user.displayName,
+                                            userName = user.displayName ?: effectiveAddress?.name,
                                             userEmail = user.email,
                                             isVerifiedAdmin = viewModel.isVerifiedAdminAccount,
                                             ordersState = customerOrdersState,

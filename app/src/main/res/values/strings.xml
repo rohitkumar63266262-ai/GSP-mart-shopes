@@ -14,7 +14,9 @@
     <string name="nav_account">Account</string>
     <string name="btn_add_to_cart">Add to Cart</string>
     <string name="btn_buy_now">Buy Now</string>
-    <string name="btn_sign_in_google">Sign in with Google</string>
+    <string name="btn_sign_in_google">Sign in with Google (Gmail)</string>
+    <string name="auth_google_title">Welcome to GSP Mart</string>
+    <string name="auth_google_subtitle">Sign in directly with your Gmail account for fast grocery shopping.</string>
     <string name="btn_admin_google_sign_in">Sign in with Gmail (Google)</string>
     <string name="btn_admin_two_layer_verify">Verify Code &amp; Sign in with Owner Gmail</string>
     <string name="admin_login_or">OR</string>

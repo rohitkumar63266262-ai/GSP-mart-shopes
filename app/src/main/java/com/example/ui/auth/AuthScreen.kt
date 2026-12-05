@@ -17,16 +17,19 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.LocalShipping
-import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -57,12 +60,16 @@ import androidx.credentials.CredentialManager
 import com.example.R
 import com.example.auth.attemptAutoSignIn
 import com.example.auth.onGoogleSignInClicked
+import com.example.ui.theme.BorderLight
+import com.example.ui.theme.Ink500
 import com.example.ui.theme.Ink950
+import com.example.ui.theme.Red200
 import com.example.ui.theme.Red50
 import com.example.ui.theme.Red700
 import com.example.ui.theme.RoyalBlue
 import com.example.ui.theme.RoyalBlueDark
 import com.example.ui.theme.RoyalBlueDeep
+import com.example.ui.theme.RoyalBlueTint
 import com.example.ui.theme.SunshineYellow
 
 @Composable
@@ -76,8 +83,9 @@ fun AuthScreen(
     val credentialManager = remember(context) { CredentialManager.create(context) }
 
     var isAutoSigningIn by remember { mutableStateOf(externalErrorMessage == null) }
-    var isSigningIn by remember { mutableStateOf(false) }
+    var isGoogleSigningIn by remember { mutableStateOf(false) }
     var errorMessage by remember(externalErrorMessage) { mutableStateOf(externalErrorMessage) }
+    val isBusy = isAutoSigningIn || isGoogleSigningIn
 
     LaunchedEffect(externalErrorMessage) {
         if (externalErrorMessage != null) {
@@ -106,14 +114,15 @@ fun AuthScreen(
                     colors = listOf(RoyalBlueDeep, RoyalBlueDark, RoyalBlue)
                 )
             )
-            .safeDrawingPadding()
-            .padding(24.dp),
+            .safeDrawingPadding(),
         contentAlignment = Alignment.Center
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .widthIn(max = 440.dp),
+                .widthIn(max = 420.dp)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp, vertical = 28.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
@@ -144,7 +153,7 @@ fun AuthScreen(
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Filled.Bolt,
@@ -174,118 +183,130 @@ fun AuthScreen(
                 )
             }
 
-            // Crisp Feature Highlights Card
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                color = Color.White.copy(alpha = 0.12f),
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.24f))
+            // Clean Google / Gmail Sign-In Card
+            Card(
+                shape = RoundedCornerShape(24.dp),
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                border = BorderStroke(1.dp, BorderLight),
+                elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
+                modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
-                    modifier = Modifier.padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                    modifier = Modifier.padding(22.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    AuthFeatureRow(
-                        icon = Icons.Filled.LocalShipping,
-                        title = "Fresh Groceries & Daily Needs",
-                        subtitle = "Fast doorstep delivery across your city"
-                    )
-                    AuthFeatureRow(
-                        icon = Icons.Filled.Payments,
-                        title = "Cash on Delivery Available",
-                        subtitle = "Order seamlessly and pay at your doorstep"
-                    )
-                    AuthFeatureRow(
-                        icon = Icons.Filled.VerifiedUser,
-                        title = "Live Cloud Order Sync",
-                        subtitle = "Track order status and save delivery addresses"
-                    )
-                }
-            }
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            text = stringResource(R.string.auth_google_title),
+                            style = MaterialTheme.typography.titleLarge,
+                            color = Ink950,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                        Text(
+                            text = stringResource(R.string.auth_google_subtitle),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Ink500
+                        )
+                    }
 
-            if (errorMessage != null) {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
-                    color = Red50
-                ) {
-                    Text(
-                        text = errorMessage.orEmpty(),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Red700,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(12.dp),
-                        textAlign = TextAlign.Center
-                    )
-                }
-            }
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        AuthFeatureRow(
+                            icon = Icons.Filled.LocalShipping,
+                            text = "Express local delivery & live order tracking"
+                        )
+                        AuthFeatureRow(
+                            icon = Icons.Filled.VerifiedUser,
+                            text = "One-tap Gmail login — instant cart & address sync"
+                        )
+                    }
 
-            Button(
-                onClick = {
-                    errorMessage = null
-                    onClearExternalError()
-                    isSigningIn = true
-                    onGoogleSignInClicked(
-                        context = context,
-                        credentialManager = credentialManager,
-                        onAuthSuccess = {
-                            isSigningIn = false
-                            onAuthSuccess()
-                        },
-                        onAuthError = { msg ->
-                            isSigningIn = false
-                            errorMessage = msg
-                        },
-                        scope = scope,
-                        onAuthCancelled = {
-                            isSigningIn = false
+                    if (errorMessage != null) {
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp),
+                            color = Red50,
+                            border = BorderStroke(1.dp, Red200)
+                        ) {
+                            Text(
+                                text = errorMessage.orEmpty(),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Red700,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(12.dp),
+                                textAlign = TextAlign.Center
+                            )
                         }
-                    )
-                },
-                enabled = !isSigningIn && !isAutoSigningIn,
-                shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = SunshineYellow,
-                    contentColor = Ink950,
-                    disabledContainerColor = SunshineYellow.copy(alpha = 0.7f)
-                ),
-                elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(56.dp)
-                    .testTag("google_sign_in_button")
-            ) {
-                if (isSigningIn || isAutoSigningIn) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(22.dp),
-                        color = Ink950,
-                        strokeWidth = 2.5.dp
-                    )
-                    Spacer(Modifier.width(12.dp))
-                    Text(
-                        text = if (isAutoSigningIn) "Checking account…" else "Signing in…",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                } else {
-                    Icon(
-                        imageVector = Icons.Filled.CheckCircle,
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Spacer(Modifier.width(10.dp))
-                    Text(
-                        text = stringResource(R.string.btn_sign_in_google),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.ExtraBold
-                    )
+                    }
+
+                    Button(
+                        onClick = {
+                            errorMessage = null
+                            onClearExternalError()
+                            isGoogleSigningIn = true
+                            onGoogleSignInClicked(
+                                context = context,
+                                credentialManager = credentialManager,
+                                onAuthSuccess = {
+                                    isGoogleSigningIn = false
+                                    onAuthSuccess()
+                                },
+                                onAuthError = { msg ->
+                                    isGoogleSigningIn = false
+                                    errorMessage = msg
+                                },
+                                scope = scope,
+                                onAuthCancelled = {
+                                    isGoogleSigningIn = false
+                                }
+                            )
+                        },
+                        enabled = !isBusy,
+                        shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = SunshineYellow,
+                            contentColor = Ink950,
+                            disabledContainerColor = SunshineYellow.copy(alpha = 0.6f)
+                        ),
+                        elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(54.dp)
+                            .testTag("google_sign_in_button")
+                    ) {
+                        if (isBusy) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(20.dp),
+                                color = Ink950,
+                                strokeWidth = 2.5.dp
+                            )
+                            Spacer(Modifier.width(10.dp))
+                            Text(
+                                text = if (isAutoSigningIn) "Checking Google account…" else "Signing in with Google…",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Filled.CheckCircle,
+                                contentDescription = null,
+                                tint = RoyalBlue,
+                                modifier = Modifier.size(21.dp)
+                            )
+                            Spacer(Modifier.width(10.dp))
+                            Text(
+                                text = stringResource(R.string.btn_sign_in_google),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                        }
+                    }
                 }
             }
 
             Text(
-                text = "Sign in securely with your Google account to browse live store stock and place orders.",
+                text = "Sign in securely with your Google account. Store Owner Admin Studio uses two-layer secret code + owner Gmail verification.",
                 style = MaterialTheme.typography.bodySmall,
-                color = Color.White.copy(alpha = 0.8f),
+                color = Color.White.copy(alpha = 0.86f),
                 textAlign = TextAlign.Center
             )
         }
@@ -295,39 +316,31 @@ fun AuthScreen(
 @Composable
 private fun AuthFeatureRow(
     icon: ImageVector,
-    title: String,
-    subtitle: String
+    text: String
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Box(
             modifier = Modifier
-                .size(42.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(SunshineYellow),
+                .size(32.dp)
+                .clip(RoundedCornerShape(9.dp))
+                .background(RoyalBlueTint),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = Ink950,
-                modifier = Modifier.size(21.dp)
+                tint = RoyalBlue,
+                modifier = Modifier.size(18.dp)
             )
         }
-        Column {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleSmall,
-                color = Color.White,
-                fontWeight = FontWeight.ExtraBold
-            )
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = Color.White.copy(alpha = 0.82f)
-            )
-        }
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodySmall,
+            color = Ink950,
+            fontWeight = FontWeight.SemiBold
+        )
     }
 }

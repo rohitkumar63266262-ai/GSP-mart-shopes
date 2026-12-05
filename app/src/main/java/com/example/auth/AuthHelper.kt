@@ -64,6 +64,8 @@ private fun resolveWebClientId(context: Context): String? {
     }
 }
 
+// --- 1. GOOGLE SIGN-IN (JETPACK CREDENTIAL MANAGER) ---
+
 fun attemptAutoSignIn(
     context: Context,
     credentialManager: CredentialManager,
@@ -138,8 +140,6 @@ fun onGoogleSignInClicked(
         return
     }
 
-    // One credential option per request for Android 16 (API 36) bottom-sheet reliability;
-    // omit unhashed nonce so Play Services & Firebase ID token verification always match.
     val signInOption = GetSignInWithGoogleOption.Builder(serverClientId = clientId).build()
     val request = GetCredentialRequest.Builder()
         .addCredentialOption(signInOption)
@@ -201,6 +201,8 @@ fun onGoogleSignInClicked(
         }
     }
 }
+
+// --- 2. SIGN-OUT ---
 
 fun performSignOut(
     credentialManager: CredentialManager,
