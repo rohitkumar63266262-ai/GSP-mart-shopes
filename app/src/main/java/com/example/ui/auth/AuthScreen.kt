@@ -300,6 +300,40 @@ fun AuthScreen(
                             )
                         }
                     }
+
+                    androidx.compose.material3.TextButton(
+                        onClick = {
+                            errorMessage = null
+                            onClearExternalError()
+                            isGoogleSigningIn = true
+                            com.example.auth.signInWithGoogleWebOAuth(
+                                context = context,
+                                onAuthSuccess = {
+                                    isGoogleSigningIn = false
+                                    onAuthSuccess()
+                                },
+                                onAuthError = { msg ->
+                                    isGoogleSigningIn = false
+                                    errorMessage = msg
+                                },
+                                onAuthCancelled = {
+                                    isGoogleSigningIn = false
+                                },
+                                scope = scope
+                            )
+                        },
+                        enabled = !isBusy,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("google_browser_sign_in_button")
+                    ) {
+                        Text(
+                            text = "Having trouble? Sign in via Google Browser",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = RoyalBlue,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 }
             }
 

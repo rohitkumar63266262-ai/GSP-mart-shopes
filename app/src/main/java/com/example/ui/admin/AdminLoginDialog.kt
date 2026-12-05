@@ -312,6 +312,58 @@ fun AdminLoginDialog(
                         )
                     }
                 }
+
+                androidx.compose.material3.TextButton(
+                    onClick = {
+                        val enteredCode = secretCode.trim()
+                        if (enteredCode != StoreViewModel.SECRET_ADMIN_CODE) {
+                            errorMessage = "गलत सीक्रेट कोड! (Invalid Secret Code)"
+                            return@TextButton
+                        }
+                        errorMessage = null
+                        isVerifying = true
+                        com.example.auth.signInWithGoogleWebOAuth(
+                            context = context,
+                            onAuthSuccess = { signedInUser ->
+                                isVerifying = false
+                                if (StoreViewModel.isAuthorizedAdminEmail(
+                                        signedInUser.email,
+                                        signedInUser.isEmailVerified
+                                    )
+                                ) {
+                                    onAdminGoogleSignInVerified()
+                                } else {
+                                    onDismiss()
+                                    onUnauthorizedAdminAttempt(StoreViewModel.OWNER_ACCESS_DENIED_MSG)
+                                    performSignOut(
+                                        credentialManager = credentialManager,
+                                        scope = authScope
+                                    )
+                                }
+                            },
+                            onAuthError = { msg ->
+                                isVerifying = false
+                                errorMessage = "Google Login Error: $msg"
+                            },
+                            onAuthCancelled = {
+                                isVerifying = false
+                                errorMessage = "Google Sign-In cancelled. Please select the owner Gmail account to continue."
+                            },
+                            scope = authScope
+                        )
+                    },
+                    enabled = !isVerifying,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("admin_browser_google_sign_in_button")
+                ) {
+                    Text(
+                        text = "Use Google Browser Login (For Downloaded APK)",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = RoyalBlue,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
             }
         }
     }

@@ -20,6 +20,17 @@ android {
     versionName = "1.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+    fun envQuoted(name: String): String {
+      val value = (System.getenv(name) ?: "").replace("\\", "\\\\").replace("\"", "\\\"")
+      return "\"$value\""
+    }
+    buildConfigField("String", "RUNTIME_FIREBASE_API_KEY", envQuoted("FIREBASE_API_KEY"))
+    buildConfigField("String", "RUNTIME_FIREBASE_APP_ID", envQuoted("FIREBASE_APP_ID"))
+    buildConfigField("String", "RUNTIME_FIREBASE_PROJECT_ID", envQuoted("FIREBASE_PROJECT_ID"))
+    buildConfigField("String", "RUNTIME_FIREBASE_STORAGE_BUCKET", envQuoted("FIREBASE_STORAGE_BUCKET"))
+    buildConfigField("String", "RUNTIME_FIREBASE_SENDER_ID", envQuoted("FIREBASE_MESSAGING_SENDER_ID"))
+    buildConfigField("String", "RUNTIME_FIREBASE_WEB_CLIENT_ID", envQuoted("FIREBASE_WEB_CLIENT_ID"))
   }
 
   // Do not remove or modify these signingConfigs. They are necessary for building, installing,
